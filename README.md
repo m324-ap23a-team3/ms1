@@ -3,7 +3,7 @@
 Teil von **M324 Projekt 4: Ticketsystem**. Team-Repo: [m324-ap23a-team3/team](https://github.com/m324-ap23a-team3/team)
 
 - Stack: C# / ASP.NET Core Web API (.NET 10), EF Core mit MariaDB (Pomelo), Tests mit xUnit
-- Pipeline: `.github/workflows/ci.yml` – Tests bei jedem Push und Pull Request, Image nach `ghcr.io/m324-ap23a-team3/ms1` bei Push auf `main`. Aufbau, Laufzeit und Schwächen: [docs/CI.md](docs/CI.md)
+- Pipeline: `.github/workflows/ci.yml` – Jobs `build` → `test` → `publish` bei jedem Push auf `main` und jedem Pull Request. Das Image (`Dockerfile.ci`) enthält die im Job `build` kompilierten und getesteten Binaries und wird bei Push auf `main` nach `ghcr.io/m324-ap23a-team3/ms1` gepusht. Varianten, Laufzeit und Schwächen: [docs/CI.md](docs/CI.md)
 - Rechte: Team `devops` (alle Mitglieder, Maintain). `main` ist geschützt: Pull Request mit 1 Approval und grünem Check `test`
 
 ## Lokal
