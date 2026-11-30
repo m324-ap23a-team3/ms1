@@ -54,7 +54,14 @@ jobs:
         with:
           name: build
           path: .
-      - run: dotnet test --no-build -c Release
+      # Lädt nur die NuGet-Pakete in den Paket-Cache dieses Runners, kompiliert nichts.
+      # Ohne Pakete überspringt MSBuild die Imports von Microsoft.NET.Test.Sdk und
+      # "dotnet test" endet grün, ohne einen Test auszuführen.
+      - run: dotnet restore
+      - run: dotnet test --no-build -c Release --logger trx --results-directory TestResults
+      # Sicherung: Job schlägt fehl, wenn kein Testresultat entstanden ist
+      - name: Testresultate vorhanden
+        run: test -n "$(find TestResults -name '*.trx')" || { echo "::error::Keine Tests ausgeführt"; exit 1; }
 
   publish:
     needs: [build, test]
