@@ -1,0 +1,9 @@
+# Image für die Pipeline (Variante 2): übernimmt die im Job build kompilierte und getestete Publish-Ausgabe.
+# Für lokale Builds ohne vorherigen dotnet publish: Dockerfile
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY publish/ .
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER $APP_UID
+ENTRYPOINT ["dotnet", "Ms1.Api.dll"]
