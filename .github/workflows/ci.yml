@@ -1,91 +1,16 @@
 name: CI
 
-# Variante 2: getrennte Jobs build -> test -> publish, Übergabe des Build-Ergebnisses als Artefakt.
-# Beschreibung und Vergleich mit Variante 1: docs/CI.md
-
+# Tests bei jedem PR; bei Push auf main zusätzlich Release vX.Y.Z, Image auf ghcr.io und PR in infra.
+# Template: https://github.com/m324-ap23a-team3/infra/blob/main/.github/workflows/service.yml
 on:
   push:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
-
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '10.0.x'
-      - run: dotnet restore
-      - run: dotnet build --no-restore -c Release
-      - run: dotnet publish src/Ms1.Api/Ms1.Api.csproj --no-build -c Release -o publish
-      # bin/ und obj/ für "dotnet test --no-build" im Job test
-      - uses: actions/upload-artifact@v7
-        with:
-          name: build
-          path: |
-            src/*/bin/
-            src/*/obj/
-            tests/*/bin/
-            tests/*/obj/
-          retention-days: 1
-          if-no-files-found: error
-      # Publish-Ausgabe für das Image im Job publish
-      - uses: actions/upload-artifact@v7
-        with:
-          name: publish
-          path: publish/
-          retention-days: 1
-          if-no-files-found: error
-
-  # Name "test" bleibt: Pflicht-Check im Branch-Schutz von main
-  test:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '10.0.x'
-      - uses: actions/download-artifact@v8
-        with:
-          name: build
-          path: .
-      # Lädt nur die NuGet-Pakete in den Paket-Cache dieses Runners, kompiliert nichts.
-      # Ohne Pakete überspringt MSBuild die Imports von Microsoft.NET.Test.Sdk und
-      # "dotnet test" endet grün, ohne einen Test auszuführen.
-      - run: dotnet restore
-      - run: dotnet test --no-build -c Release --logger trx --results-directory TestResults
-      # Sicherung: Job schlägt fehl, wenn kein Testresultat entstanden ist
-      - name: Testresultate vorhanden
-        run: test -n "$(find TestResults -name '*.trx')" || { echo "::error::Keine Tests ausgeführt"; exit 1; }
-
-  publish:
-    needs: [build, test]
-    runs-on: ubuntu-latest
+  ci:
+    uses: m324-ap23a-team3/infra/.github/workflows/service.yml@feature/4-temp-01-vm
     permissions:
-      contents: read
+      contents: write
       packages: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v8
-        with:
-          name: publish
-          path: publish
-      - uses: docker/login-action@v3
-        if: github.event_name == 'push'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile.ci
-          push: ${{ github.event_name == 'push' }}
-          tags: |
-            ghcr.io/m324-ap23a-team3/ms1:${{ github.sha }}
-            ghcr.io/m324-ap23a-team3/ms1:latest
+    secrets: inherit
