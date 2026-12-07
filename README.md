@@ -3,8 +3,8 @@
 Teil von **M324 Projekt 4: Ticketsystem**. Team-Repo: [m324-ap23a-team3/team](https://github.com/m324-ap23a-team3/team)
 
 - Stack: C# / ASP.NET Core Web API (.NET 10), EF Core mit MariaDB (Pomelo), Tests mit xUnit
-- Pipeline: `.github/workflows/ci.yml` – Jobs `build` → `test` → `publish` bei jedem Push auf `main` und jedem Pull Request. Das Image (`Dockerfile.ci`) enthält die im Job `build` kompilierten und getesteten Binaries und wird bei Push auf `main` nach `ghcr.io/m324-ap23a-team3/ms1` gepusht. Varianten, Laufzeit und Schwächen: [docs/CI.md](docs/CI.md)
-- Rechte: Team `devops` (alle Mitglieder, Maintain). `main` ist geschützt: Pull Request mit 1 Approval und grünem Check `test`
+- Pipeline: `.github/workflows/ci.yml` ruft das Template [`service.yml`](https://github.com/m324-ap23a-team3/infra/blob/main/.github/workflows/service.yml) aus infra auf. Bei jedem Pull Request und auf `main`: Lint, Build, Unit Tests mit Coverage, Integrations- und Systemtests mit Newman, Testreport in der Zusammenfassung des Laufs. Bei Merge auf `main` zusätzlich Release `vX.Y.Z` und Image `ghcr.io/m324-ap23a-team3/ms1:X.Y.Z`. Aufbau und Varianten: [team/docs/CI.md](https://github.com/m324-ap23a-team3/team/blob/main/docs/CI.md)
+- Rechte: Team `devops` (alle Mitglieder, Maintain). `main` ist geschützt: Pull Request mit 1 Approval und grünem Check `ci / test`
 
 ## Lokal
 
@@ -13,7 +13,9 @@ Voraussetzungen: .NET 10 SDK, Docker.
 ```bash
 docker compose up -d                  # lokale MariaDB auf Port 3306
 dotnet run --project src/Ms1.Api      # wendet Migrationen beim Start an (Development)
-dotnet test                           # braucht keine Datenbank
+dotnet test                           # Unit Tests, braucht keine Datenbank
+dotnet format --verify-no-changes     # Lint wie in der Pipeline, korrigieren mit: dotnet format
+./integrationstest.sh                 # Integrations- und Postman-Tests mit Docker (siehe Tests)
 ```
 
 Health-Check: `GET /health`
@@ -60,7 +62,16 @@ Endpoints → Service → `IMitarbeiterRepository` → EF Core/MariaDB. Die Test
 
 ## Tests
 
-`dotnet test` – alle Tests laufen ohne Datenbank (Repository durch `FakeMitarbeiterRepository` ersetzt). Jeder Test ist im Code mit `/// <summary>` beschrieben (Was wird geprüft, Happy oder Sad Path, welches Abnahmekriterium).
+| Stufe | Befehl | Inhalt |
+|---|---|---|
+| Lint | `dotnet format --verify-no-changes` | Code-Style aus `.editorconfig` |
+| Unit | `dotnet test` | Projekt `tests/Ms1.Api.Tests` (Tabelle unten), ohne Datenbank |
+| Integration | `./integrationstest.sh` | Projekt `tests/Ms1.Api.IntegrationTests`: US1 und US2 gegen eine echte MariaDB (`docker-compose.integration.yml`), nicht in `Ms1.slnx` |
+| API von aussen | `./integrationstest.sh` | `tests/postman/ms1.postman_collection.json` mit Newman gegen MS1 im Container: Health, US1 Happy und Sad Path, US2 |
+
+Die Pipeline führt alle Stufen bei jedem Pull Request aus. `./integrationstest.sh` braucht Docker und Bash (unter Windows Git Bash), räumt danach auf und schreibt die Resultate nach `TestResults/`. Die Collection lässt sich auch in Postman öffnen, Basis-URL `ms1Url` in `tests/postman/integration.postman_environment.json`, lokal z. B. `http://localhost:18081` mit `INTEGRATION_BEHALTEN=1 ./integrationstest.sh`.
+
+Unit Tests: alle laufen ohne Datenbank (Repository durch `FakeMitarbeiterRepository` ersetzt). Jeder Test ist im Code mit `/// <summary>` beschrieben (Was wird geprüft, Happy oder Sad Path, welches Abnahmekriterium).
 
 | Datei | Ebene | Inhalt |
 |---|---|---|
