@@ -1,0 +1,127 @@
+{
+  "info": {
+    "name": "MS1 Mitarbeiter (US1, US2)",
+    "description": "API-Tests von aussen für MS1 (team#46). Läuft in der Pipeline mit Newman über ./integrationstest.sh. Basis-URL aus dem Environment (ms1Url).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{ms1Url}}/health" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 und Status ok', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('ok');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US1 Mitarbeiter erfassen (Happy Path)",
+      "request": {
+        "method": "POST",
+        "url": "{{ms1Url}}/api/mitarbeiter",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"vorname\":\"Erika\",\"nachname\":\"Postman\",\"beitrittsdatum\":\"15.05.2021\",\"skilllevel\":4}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const m = pm.response.json();",
+              "pm.test('Body enthält den erfassten Mitarbeiter mit ID', () => {",
+              "  pm.expect(m.id).to.be.above(0);",
+              "  pm.expect(m.vorname).to.eql('Erika');",
+              "  pm.expect(m.nachname).to.eql('Postman');",
+              "  pm.expect(m.beitrittsdatum).to.eql('15.05.2021');",
+              "  pm.expect(m.skilllevel).to.eql(4);",
+              "});",
+              "pm.collectionVariables.set('mitarbeiterId', m.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US1 Skilllevel ausserhalb 1-5 (Sad Path)",
+      "request": {
+        "method": "POST",
+        "url": "{{ms1Url}}/api/mitarbeiter",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"vorname\":\"Erika\",\"nachname\":\"Postman\",\"beitrittsdatum\":\"15.05.2021\",\"skilllevel\":6}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Meldung beim Feld skilllevel', () => {",
+              "  pm.expect(pm.response.json().errors.skilllevel[0]).to.include('1 und 5');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US1 leeres Objekt (Sad Path)",
+      "request": {
+        "method": "POST",
+        "url": "{{ms1Url}}/api/mitarbeiter",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Meldung für jedes Pflichtfeld', () => {",
+              "  pm.expect(pm.response.json().errors).to.have.all.keys('vorname', 'nachname', 'beitrittsdatum', 'skilllevel');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US2 Alle Mitarbeiter auslesen (Happy Path)",
+      "request": { "method": "GET", "url": "{{ms1Url}}/api/mitarbeiter" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const liste = pm.response.json();",
+              "pm.test('Anzahl passt zur Liste', () => pm.expect(liste.anzahl).to.eql(liste.mitarbeiter.length));",
+              "pm.test('Der erfasste Mitarbeiter ist dabei', () => {",
+              "  const id = Number(pm.collectionVariables.get('mitarbeiterId'));",
+              "  const m = liste.mitarbeiter.find(x => x.id === id);",
+              "  pm.expect(m, 'Mitarbeiter ' + id).to.not.be.undefined;",
+              "  pm.expect(m.vorname).to.eql('Erika');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [{ "key": "mitarbeiterId", "value": "" }]
+}
