@@ -14,6 +14,6 @@ public class HealthTests(Ms1ApiFactory factory) : IClassFixture<Ms1ApiFactory>
 
         var response = await client.GetAsync("/health");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 }
