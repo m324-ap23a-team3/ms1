@@ -1,5 +1,7 @@
 # CI-Pipeline ms1
 
+> **Aktueller Stand:** Seit 30.11.2026 läuft ms1 mit dem gemeinsamen Template aus infra (Variante 3). Aufbau, Teststufen, Vergleich aller Varianten und Begründung der finalen Wahl: [team/docs/CI.md](https://github.com/m324-ap23a-team3/team/blob/main/docs/CI.md). Diese Datei dokumentiert Variante 1 und 2.
+
 Beschreibt die Pipeline-Varianten von ms1 im Rahmen von P3 Teil A ([E4](https://github.com/m324-ap23a-team3/team/issues/9)). Der Vergleich der Varianten und die Begründung der finalen Wahl folgen im Themenblock CI ([team#26](https://github.com/m324-ap23a-team3/team/issues/26)).
 
 **Inhalt**

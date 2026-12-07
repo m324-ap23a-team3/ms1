@@ -1,0 +1,33 @@
+# Umgebung fuer die Integrations- und Systemtests von MS1 (team#24, team#46), nur Test.
+# Start mit allem Drum und Dran: ./integrationstest.sh
+# Eigene Ports und Projektname (ms1-integration), damit sie neben der Entwicklungs-DB (3306) laufen kann.
+# Daten nur im Speicher (tmpfs): jeder Lauf startet leer.
+services:
+  ms1-db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: ms1
+      MARIADB_USER: ms1
+      MARIADB_PASSWORD: ms1-integration
+      MARIADB_ROOT_PASSWORD: ms1-root-integration
+    ports:
+      - "${MS1_INTEGRATION_DB_PORT:-13306}:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # MS1 als Container fuer die Postman-Tests (Newman)
+  ms1:
+    build: .
+    environment:
+      ConnectionStrings__Ms1Db: Server=ms1-db;Port=3306;Database=ms1;User=ms1;Password=ms1-integration
+      Datenbank__MigrationBeimStart: "true"
+    ports:
+      - "${MS1_INTEGRATION_PORT:-18081}:8080"
+    depends_on:
+      ms1-db:
+        condition: service_healthy
