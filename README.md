@@ -18,7 +18,7 @@ dotnet format --verify-no-changes     # Lint wie in der Pipeline, korrigieren mi
 ./integrationstest.sh                 # Integrations- und Postman-Tests mit Docker (siehe Tests)
 ```
 
-Health-Check: `GET /health`
+Health-Check: `GET /health` prüft auch die Datenbank (`200` mit `"datenbank": "ok"`, sonst `503` mit `"datenbank": "nicht erreichbar"`, Prüfung auf 3 Sekunden begrenzt). `GET /health/live` prüft nur, ob der Prozess läuft.
 
 ## API
 
@@ -28,7 +28,8 @@ OpenAPI-Beschreibung mit Beispielen (auch für die Fehlerfälle): **[docs/openap
 |---|---|---|---|
 | `POST` | `/api/mitarbeiter` | US1 Mitarbeiter erfassen | `201` Mitarbeiter mit ID · `400` Meldung pro Feld · `503` DB nicht erreichbar |
 | `GET` | `/api/mitarbeiter` | US2 Alle Mitarbeiter auslesen (wird von MS2 verwendet) | `200` Liste (auch leer, mit Meldung) · `503` DB nicht erreichbar |
-| `GET` | `/health` | – | `200` |
+| `GET` | `/health` | – | `200`, `503` wenn die Datenbank nicht erreichbar ist |
+| `GET` | `/health/live` | – | `200` |
 
 ```bash
 curl -X POST localhost:5181/api/mitarbeiter -H 'Content-Type: application/json' \

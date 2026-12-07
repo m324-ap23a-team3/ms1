@@ -18,6 +18,9 @@ public class Ms1ApiFactory : WebApplicationFactory<Program>
     /// <summary>Das Fake-Repository, das die API in den Tests verwendet.</summary>
     public FakeMitarbeiterRepository Repository { get; } = new();
 
+    /// <summary>Der Fake für die Datenbankprüfung des Health-Checks.</summary>
+    public FakeDatenbankStatus DatenbankStatus { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Datenbank:MigrationBeimStart", "false");
@@ -26,6 +29,8 @@ public class Ms1ApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IMitarbeiterRepository>();
             services.AddSingleton<IMitarbeiterRepository>(Repository);
+            services.RemoveAll<IDatenbankStatus>();
+            services.AddSingleton<IDatenbankStatus>(DatenbankStatus);
         });
     }
 }
